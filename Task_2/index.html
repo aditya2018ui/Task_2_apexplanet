@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🎬 Movie Ticket Booking</title>
+<style>
+  :root{
+    --bg:#0d0f14;
+    --panel:#141826;
+    --card:#1a2033;
+    --text:#e9eef9;
+    --muted:#a9b2c7;
+    --brand:#e50914;
+    --brand-2:#ff3c00;
+    --ok:#19c37d;
+    --warning:#ffb020;
+    --ring:rgba(229,9,20,.35);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color:var(--text); background: radial-gradient(1200px 600px at 80% -10%, #1a2033 0%, transparent 60%) ,
+                       radial-gradient(1000px 500px at -10% 10%, #111525 0%, transparent 60%) , var(--bg);
+  }
+
+  header{
+    position: sticky; top:0; z-index:10;
+    background: linear-gradient(180deg, rgba(13,15,20,.9), rgba(13,15,20,.7));
+    backdrop-filter: blur(6px);
+    border-bottom:1px solid #1e2436;
+    padding:14px 18px; display:flex; gap:14px; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px}
+  .brand-badge{
+    width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+    background: conic-gradient(from 180deg, var(--brand) , var(--brand-2));
+    box-shadow: 0 0 0 6px var(--ring), 0 10px 30px rgba(0,0,0,.35);
+  }
+  .brand-badge span{font-weight:800}
+  .pill{font-size:.85rem; color:var(--muted)}
+  .container{max-width:1100px; margin:18px auto; padding:0 16px; display:grid; gap:18px}
+
+  /* Top area: Posters + Form */
+  .top{
+    display:grid; grid-template-columns: 1.2fr .9fr; gap:18px;
+  }
+  .panel{background:var(--panel); border:1px solid #1e2436; border-radius:14px; padding:16px; box-shadow: 0 6px 20px rgba(0,0,0,.28)}
+  .panel h2{margin:0 0 12px; font-size:1.15rem; color:#f2f5ff}
+  .muted{color:var(--muted); font-size:.9rem}
+
+  .grid-posters{
+    display:grid; gap:12px;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  .poster{
+    border-radius:12px; overflow:hidden; background:var(--card);
+    border:1px solid #252b40; cursor:pointer; position:relative; isolation:isolate;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .poster:hover{transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.35); border-color:#313a56}
+  .poster.selected{outline: 2px solid var(--brand); box-shadow: 0 0 0 6px var(--ring)}
+  .poster img{display:block; width:100%; height:210px; object-fit:cover}
+  .poster .title{
+    padding:10px 12px; font-weight:600; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* Form */
+  form .row{display:grid; gap:10px; grid-template-columns: 1fr 1fr}
+  label{display:block; font-size:.85rem; margin:8px 2px}
+  input, select, button{
+    width:100%; padding:12px 12px; border-radius:10px; border:1px solid #2a324a; background:#0f1422; color:var(--text);
+  }
+  input:focus, select:focus{outline:2px solid var(--brand); border-color:#3a4466}
+  .btn{
+    background: linear-gradient(180deg, var(--brand), #b20810);
+    border:none; font-weight:600; letter-spacing:.2px; cursor:pointer;
+    box-shadow: 0 8px 22px rgba(229,9,20,.35);
+    transition: transform .05s ease, filter .2s ease;
+  }
+  .btn:active{transform: translateY(1px)}
+  .subtle{background:#0f1422}
+  .help{font-size:.8rem; color:var(--muted); margin-top:6px}
+
+  /* Seats */
+  .seating{
+    display:grid; grid-template-columns: 1fr; gap:18px;
+  }
+  .screen{
+    height:18px; background: linear-gradient(180deg, #e0e6ff 0%, #a9b2c7 100%); border-radius: 0 0 14px 14px;
+    box-shadow: 0 12px 28px rgba(255,255,255,.2); margin: 0 auto; width: clamp(220px, 60%, 520px);
+  }
+  .legend{display:flex; gap:12px; flex-wrap:wrap; align-items:center; color:var(--muted); font-size:.85rem}
+  .legend .dot{
+    width:14px; height:14px; border-radius:3px; display:inline-block; margin-right:6px; vertical-align:middle;
+  }
+  .seat-grid{
+    display:grid; gap:10px;
+    grid-template-columns: repeat(14, minmax(18px,1fr));
+    justify-items:center;
+  }
+  .seat{
+    width:100%; aspect-ratio: 1 / 1;
+    border-radius:6px; cursor:pointer; position:relative; transition: transform .1s ease, box-shadow .15s ease, background .15s;
+    background:#27304a; border:1px solid #3a4466;
+  }
+  .seat:hover{transform: translateY(-2px)}
+  .seat.selected{background: #1d8f64; border-color:#22a877; box-shadow: 0 0 0 5px rgba(25,195,125,.25)}
+  .seat.occupied{background:#3b425c; color:#8892ad; border-style:dashed; cursor:not-allowed; filter:grayscale(.2)}
+  .row-label{grid-column: 1 / -1; color:var(--muted); margin-top:6px; font-size:.8rem; letter-spacing:.2px}
+
+  .totals{
+    display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    padding:12px; border:1px dashed #3a4466; border-radius:12px; background:#0f1422;
+  }
+  .badge{padding:6px 10px; border-radius:999px; font-weight:600; background:#0f1422; border:1px solid #2a324a}
+  .price{font-weight:800; font-size:1.1rem}
+  .actions{display:flex; gap:10px; flex-wrap:wrap}
+
+  footer{color:var(--muted); text-align:center; padding:20px 10px}
+  @media (max-width: 950px){
+    .top{grid-template-columns: 1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge"><span>🎟️</span></div>
+    <div>
+      <div>BookMySeats</div>
+      <div class="pill">Fast • Simple • Secure</div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Posters + Booking Form -->
+  <section class="top">
+    <!-- Posters -->
+    <div class="panel">
+      <h2>Now Showing</h2>
+      <p class="muted" style="margin-bottom:12px">Choose a movie to begin your booking.</p>
+      <div class="grid-posters" id="posterGrid">
+        <!-- Posters use inline SVG (data URI) so images always load -->
+        <div class="poster" data-movie="Interstellar" data-price="260">
+          <img alt="Interstellar"
+               src='data:image/svg+xml;utf8,<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="%23121b2f"/><stop offset="100%" stop-color="%230b0f1e"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><circle cx="80" cy="120" r="3" fill="white"/><circle cx="480" cy="200" r="2" fill="white"/><circle cx="300" cy="90" r="2" fill="white"/><text x="50%" y="80%" font-size="56" text-anchor="middle" fill="white" font-family="Arial" font-weight="700">INTERSTELLAR</text></svg>'>
+          <div class="title">Interstellar</div>
+        </div>
+
+        <div class="poster" data-movie="Inception" data-price="240">
+          <img alt="Inception"
+               src='data:image/svg+xml;utf8,<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="%2316233a"/><stop offset="100%" stop-color="%230c1225"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><rect x="60" y="120" width="480" height="660" fill="none" stroke="%23ffffff" stroke-width="8"/><text x="50%" y="80%" font-size="64" text-anchor="middle" fill="white" font-family="Arial" font-weight="700">INCEPTION</text></svg>'>
+          <div class="title">Inception</div>
+        </div>
+
+        <div class="poster" data-movie="Joker" data-price="220">
+          <img alt="Joker"
+               src='data:image/svg+xml;utf8,<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="%231a0f15"/><stop offset="100%" stop-color="%23140a0e"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><circle cx="300" cy="350" r="140" fill="%23e50914"/><rect x="230" y="520" width="140" height="50" fill="white"/><text x="50%" y="82%" font-size="72" text-anchor="middle" fill="white" font-family="Arial" font-weight="800">JOKER</text></svg>'>
+          <div class="title">Joker</div>
+        </div>
+
+        <div class="poster" data-movie="Avengers" data-price="280">
+          <img alt="Avengers"
+               src='data:image/svg+xml;utf8,<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="%23121726"/><stop offset="100%" stop-color="%230c101c"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><text x="50%" y="40%" font-size="210" text-anchor="middle" fill="%23e50914" font-family="Arial" font-weight="900">A</text><text x="50%" y="82%" font-size="72" text-anchor="middle" fill="white" font-family="Arial" font-weight="800">AVENGERS</text></svg>'>
+          <div class="title">Avengers</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Form -->
+    <div class="panel">
+      <h2>Book Your Tickets</h2>
+      <form id="bookingForm" novalidate>
+        <label for="movieName">Movie</label>
+        <input id="movieName" name="movie" placeholder="Select from posters" required readonly>
+
+        <div class="row">
+          <div>
+            <label for="date">Date</label>
+            <input id="date" type="date" required>
+          </div>
+          <div>
+            <label for="time">Showtime</label>
+            <select id="time" required>
+              <option value="">Select time</option>
+              <option>10:00 AM</option>
+              <option>01:00 PM</option>
+              <option>04:00 PM</option>
+              <option>07:30 PM</option>
+              <option>10:30 PM</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="help">Tip: Seat price varies by row (Front ₹180 • Middle ₹220 • Premium ₹280+).</p>
+
+        <div class="seating panel" style="padding:12px">
+          <div class="screen" title="Screen"></div>
+          <div class="legend">
+            <span><span class="dot" style="background:#27304a;border:1px solid #3a4466"></span>Available</span>
+            <span><span class="dot" style="background:#1d8f64;border:1px solid #22a877"></span>Selected</span>
+            <span><span class="dot" style="background:#3b425c;border:1px dashed #3b425c"></span>Occupied</span>
+          </div>
+          <div id="seatGrid" class="seat-grid" aria-label="Seat map"></div>
+
+          <div class="totals">
+            <div class="badge">Seats: <span id="seatCount">0</span></div>
+            <div class="badge">Each: ₹<span id="seatPrice">0</span></div>
+            <div class="price">Total: ₹<span id="totalPrice">0</span></div>
+            <div class="actions">
+              <button type="button" class="subtle" id="clearBtn">Clear Selection</button>
+              <button type="submit" class="btn">Confirm Booking</button>
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    Built for Task 2 — HTML • CSS (Grid/Flex) • JavaScript Interactivity
+  </footer>
+</main>
+
+<script>
+(function(){
+  // ======= Elements
+  const posterGrid = document.getElementById('posterGrid');
+  const movieNameInput = document.getElementById('movieName');
+  const dateInput = document.getElementById('date');
+  const timeSelect = document.getElementById('time');
+  const seatGrid = document.getElementById('seatGrid');
+  const seatCountEl = document.getElementById('seatCount');
+  const seatPriceEl = document.getElementById('seatPrice');
+  const totalPriceEl = document.getElementById('totalPrice');
+  const clearBtn = document.getElementById('clearBtn');
+  const form = document.getElementById('bookingForm');
+
+  // ======= Defaults
+  // Build seat map: 8 rows x 14 columns
+  const ROWS = 8, COLS = 14;
+  // Row-based pricing tiers (front cheaper, back premium)
+  const rowPrice = (r) => (r < 2 ? 180 : r < 5 ? 220 : 280);
+  let basePrice = 0; // depends on selected row(s), we compute average
+
+  // Pre-fill min date = today
+  const todayStr = (() => {
+    const d = new Date(); d.setHours(0,0,0,0);
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  })();
+  dateInput.min = todayStr;
+
+  // ======= Posters (select movie)
+  posterGrid.addEventListener('click', (e)=>{
+    const card = e.target.closest('.poster');
+    if(!card) return;
+    posterGrid.querySelectorAll('.poster').forEach(p=>p.classList.remove('selected'));
+    card.classList.add('selected');
+    movieNameInput.value = card.dataset.movie;
+    // Optional: bias price baseline by movie (adds +0..+40)
+    // but total is derived from selected seat rows anyway.
+  });
+
+  // ======= Build seats
+  function buildSeats(){
+    seatGrid.innerHTML = '';
+    for(let r=0; r<ROWS; r++){
+      for(let c=0; c<COLS; c++){
+        const seat = document.createElement('button');
+        seat.type = 'button';
+        seat.className = 'seat';
+        seat.setAttribute('aria-label', `Row ${r+1} Seat ${c+1}`);
+        seat.dataset.r = r;
+        seat.dataset.c = c;
+        // Randomly mark ~15% as occupied
+        if(Math.random() < 0.15) seat.classList.add('occupied');
+        seatGrid.appendChild(seat);
+      }
+      // optional row label (space handled by grid-gap)
+    }
+  }
+  buildSeats();
+
+  // ======= Selection + Pricing
+  function computeTotals(){
+    const selected = [...seatGrid.querySelectorAll('.seat.selected')];
+    const uniqueRows = new Set(selected.map(s=>+s.dataset.r));
+    // average price across selected rows
+    const prices = [...uniqueRows].map(r => rowPrice(r));
+    const each = prices.length ? Math.round(prices.reduce((a,b)=>a+b,0)/prices.length) : 0;
+    const total = each * selected.length;
+    seatCountEl.textContent = selected.length;
+    seatPriceEl.textContent = each;
+    totalPriceEl.textContent = total;
+    // Persist minimal state
+    const state = {
+      movie: movieNameInput.value,
+      date: dateInput.value,
+      time: timeSelect.value,
+      seats: selected.map(s => [ +s.dataset.r, +s.dataset.c ])
+    };
+    localStorage.setItem('bookingState', JSON.stringify(state));
+  }
+
+  seatGrid.addEventListener('click', (e)=>{
+    const seat = e.target.closest('.seat');
+    if(!seat || seat.classList.contains('occupied')) return;
+    seat.classList.toggle('selected');
+    computeTotals();
+  });
+
+  clearBtn.addEventListener('click', ()=>{
+    seatGrid.querySelectorAll('.seat.selected').forEach(s=>s.classList.remove('selected'));
+    computeTotals();
+  });
+
+  // ======= Restore previous (if any)
+  (function restore(){
+    try{
+      const raw = localStorage.getItem('bookingState');
+      if(!raw) return;
+      const s = JSON.parse(raw);
+      if(s.movie){
+        const match = [...posterGrid.children].find(p => p.dataset.movie === s.movie);
+        if(match){ match.classList.add('selected'); movieNameInput.value = s.movie; }
+      }
+      if(s.date) dateInput.value = s.date;
+      if(s.time) timeSelect.value = s.time;
+      if(Array.isArray(s.seats)){
+        s.seats.forEach(([r,c])=>{
+          const idx = r*COLS + c;
+          const seat = seatGrid.children[idx];
+          if(seat && !seat.classList.contains('occupied')) seat.classList.add('selected');
+        });
+      }
+      computeTotals();
+    }catch(_) {}
+  })();
+
+  // ======= Form validation + submit
+  form.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    // Basic checks
+    if(!movieNameInput.value){ alert('Please select a movie.'); return; }
+    if(!dateInput.value){ alert('Please choose a valid date.'); return; }
+    if(dateInput.value < todayStr){ alert('Date cannot be in the past.'); return; }
+    if(!timeSelect.value){ alert('Please choose a showtime.'); return; }
+    const selectedSeats = seatGrid.querySelectorAll('.seat.selected');
+    if(!selectedSeats.length){ alert('Please select at least one seat.'); return; }
+
+    // Create a neat summary
+    const seatsList = [...selectedSeats].map(s=>`R${+s.dataset.r+1}-C${+s.dataset.c+1}`).join(', ');
+    const total = totalPriceEl.textContent;
+    const summary = `✅ Booking Confirmed!\n\n🎬 Movie: ${movieNameInput.value}\n📅 Date: ${dateInput.value}\n🕒 Time: ${timeSelect.value}\n💺 Seats: ${seatsList}\n💰 Total: ₹${total}`;
+    alert(summary);
+    // Optionally clear after confirm:
+    // localStorage.removeItem('bookingState');
+    // form.reset(); clearBtn.click(); posterGrid.querySelectorAll('.poster').forEach(p=>p.classList.remove('selected'));
+  });
+
+})();
+</script>
+
+</body>
+</html>
